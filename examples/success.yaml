@@ -1,0 +1,21 @@
+# Jobs are shell commands. Dependencies are completed before a job starts.
+max_parallel: 3
+semaphores:
+  database: 2
+jobs:
+  - id: prepare
+    command: "echo preparing; sleep 1"
+  - id: compile_a
+    command: "echo compile A; sleep 2"
+    depends_on: [prepare]
+    semaphore: database
+  - id: compile_b
+    command: "echo compile B; sleep 2"
+    depends_on: [prepare]
+    semaphore: database
+  - id: package
+    command: "echo packaging; sleep 1"
+    depends_on: [compile_a, compile_b]
+  - id: finish
+    command: "echo finished"
+    depends_on: [package]

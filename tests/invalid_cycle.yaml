@@ -1,0 +1,7 @@
+jobs:
+  - id: a
+    command: "true"
+    depends_on: [b]
+  - id: b
+    command: "true"
+    depends_on: [a]

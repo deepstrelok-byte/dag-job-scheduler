@@ -1,0 +1,22 @@
+# Demonstrates a named POSIX semaphore with capacity 1.
+max_parallel: 3
+semaphores:
+  exclusive_resource: 1
+jobs:
+  - id: prepare
+    command: "echo preparing; sleep 1"
+  - id: task_a
+    command: "echo task A entered critical section; sleep 1"
+    depends_on: [prepare]
+    semaphore: exclusive_resource
+  - id: task_b
+    command: "echo task B entered critical section; sleep 1"
+    depends_on: [prepare]
+    semaphore: exclusive_resource
+  - id: task_c
+    command: "echo task C entered critical section; sleep 1"
+    depends_on: [prepare]
+    semaphore: exclusive_resource
+  - id: finish
+    command: "echo all semaphore tasks finished"
+    depends_on: [task_a, task_b, task_c]

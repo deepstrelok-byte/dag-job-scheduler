@@ -1,0 +1,13 @@
+max_parallel: 3
+jobs:
+  - id: prepare
+    command: "echo preparing; sleep 1"
+  - id: long_task
+    command: "echo long task started; sleep 20"
+    depends_on: [prepare]
+  - id: failing_task
+    command: "echo intentional failure; sleep 1; exit 7"
+    depends_on: [prepare]
+  - id: dependent
+    command: "echo this must not run"
+    depends_on: [failing_task]
