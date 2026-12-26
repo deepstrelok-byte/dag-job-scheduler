@@ -1,69 +1,203 @@
-# DAG Job Scheduler — variant 2 (YAML + Semaphore)
+# DAG Job Scheduler
 
-C++20 implementation of a DAG job scheduler. It loads a YAML graph, validates it, and executes ready jobs concurrently. Named POSIX unnamed semaphores (`sem_t`, `sem_init`, `sem_trywait`, `sem_post`) limit the number of simultaneously running jobs that use each semaphore. A global command-line limit controls all running jobs.
+Курсовой проект по дисциплине «Операционные системы».
 
-## Requirements (Ubuntu 24.04)
+**Вариант 2: YAML + Semaphore**
+
+Программа реализует планировщик задач на основе ориентированного ациклического графа (DAG). Планировщик определяет порядок выполнения задач с учётом зависимостей, поддерживает параллельное выполнение и ограничивает количество одновременно работающих задач с помощью семафоров.
+
+## Возможности
+
+- Загрузка конфигурации графа задач из YAML-файла.
+- Проверка корректности графа перед запуском.
+- Обнаружение циклических зависимостей.
+- Проверка наличия стартовых и завершающих задач, а также связности графа.
+- Выполнение независимых задач параллельно.
+- Ограничение общего количества одновременно выполняемых задач.
+- Поддержка семафоров с настраиваемой ёмкостью.
+- Остановка выполнения графа при ошибке одной из задач.
+- Отмена уже запущенных задач при аварийном завершении.
+- Автоматическое тестирование основных сценариев.
+
+## Используемые технологии
+
+- C++20
+- CMake
+- yaml-cpp
+- POSIX Threads
+- POSIX Semaphores
+
+## Структура проекта
+
+```text
+dag-job-scheduler/
+├── .github/
+│   └── workflows/
+│       └── build.yml
+├── examples/
+│   ├── success.yaml
+│   ├── failure.yaml
+│   └── semaphore_limit.yaml
+├── include/
+│   └── scheduler.hpp
+├── src/
+│   ├── main.cpp
+│   ├── scheduler.cpp
+│   └── config.cpp
+├── tests/
+│   ├── invalid_cycle.yaml
+│   └── run_tests.sh
+├── CMakeLists.txt
+├── README.md
+└── .gitignore
+```
+
+## Требования
+
+Для сборки необходимы:
+
+- компилятор с поддержкой C++20;
+- CMake;
+- библиотека yaml-cpp;
+- поддержка POSIX Threads и POSIX Semaphores.
+
+Для Ubuntu установить зависимости можно командой:
 
 ```bash
 sudo apt update
 sudo apt install -y build-essential cmake libyaml-cpp-dev
 ```
 
-## Build
+## Сборка
+
+Клонирование репозитория:
+
+```bash
+git clone https://github.com/deepstrelok-byte/dag-job-scheduler.git
+cd dag-job-scheduler
+```
+
+Создание каталога сборки и генерация проекта:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
 ```
 
-## Run
+Компиляция:
+
+```bash
+cmake --build build -j4
+```
+
+После успешной сборки исполняемый файл находится в каталоге `build`.
+
+## Запуск
+
+Общий формат запуска:
+
+```bash
+./build/dag_scheduler <путь_к_yaml_файлу> [максимальное_число_задач]
+```
+
+Пример:
 
 ```bash
 ./build/dag_scheduler examples/success.yaml
+```
+
+Запуск с ограничением в две одновременно выполняемые задачи:
+
+```bash
 ./build/dag_scheduler examples/success.yaml 2
 ```
 
-The optional second argument overrides `max_parallel` from YAML.
+Если ограничение не указано, используется значение из конфигурационного файла.
 
-Failure/cancellation demonstration:
+## Проверка работы
+
+В проекте предусмотрено несколько тестовых конфигураций.
+
+### Успешное выполнение
+
+```bash
+./build/dag_scheduler examples/success.yaml
+```
+
+Проверяется корректное выполнение графа с учётом зависимостей и параллельного запуска независимых задач.
+
+### Обработка ошибки
 
 ```bash
 ./build/dag_scheduler examples/failure.yaml
 ```
 
-Invalid-cycle check (must be rejected before execution):
+Проверяется остановка графа при ошибке одной из задач и отмена остальных запущенных задач.
+
+### Проверка циклических зависимостей
 
 ```bash
 ./build/dag_scheduler tests/invalid_cycle.yaml
 ```
 
-## YAML format
+Проверяется обнаружение некорректного графа с циклическими зависимостями.
 
-```yaml
-max_parallel: 4
-semaphores:
-  io: 2
-jobs:
-  - id: first
-    command: "echo hello"
-  - id: second
-    command: "sleep 1"
-    depends_on: [first]
-    semaphore: io
-```
-
-- `id`: unique job identifier.
-- `command`: shell command executed through `/bin/bash -c`.
-- `depends_on`: optional list of predecessor job IDs.
-- `semaphore`: optional name declared in `semaphores`.
-- `max_parallel`: maximum number of all simultaneously active jobs.
-- Semaphore capacity limits concurrently active jobs carrying that semaphore name.
-
-The graph must be acyclic, weakly connected, and have at least one start and one finish job. A job failure aborts the DAG and sends SIGTERM to active job process groups. Semaphore capacities are configured in the `semaphores` mapping; each job may reference a declared semaphore by name.
-
-## POSIX semaphore demonstration
+### Проверка семафоров
 
 ```bash
+./build/dag_scheduler examples/semaphore_limit.yaml
+```
+
+Проверяется ограничение параллельного выполнения задач с помощью семафора. В примере несколько независимых задач используют один семафор ёмкостью 1, поэтому одновременно выполняться может только одна из них.
+
+## Автоматические тесты
+
+Для запуска набора тестов выполните:
+
+```bash
+bash tests/run_tests.sh
+```
+
+Тесты проверяют:
+
+- успешное выполнение графа;
+- обнаружение циклических зависимостей;
+- обработку ошибки и отмену выполнения;
+- соблюдение ограничения семафора.
+
+## Принцип работы
+
+Граф задач представляет собой ориентированный ациклический граф (DAG). Каждая вершина соответствует отдельной задаче, а направленное ребро обозначает зависимость одной задачи от другой.
+
+Планировщик выполняет следующие действия:
+
+1. Загружает конфигурацию из YAML-файла.
+2. Проверяет корректность графа зависимостей.
+3. Определяет задачи, готовые к выполнению.
+4. Запускает готовые задачи с учётом общего ограничения параллелизма.
+5. Перед запуском задачи получает доступ к связанному с ней семафору.
+6. После завершения задачи освобождает занятые ресурсы и проверяет зависимости следующих задач.
+7. При возникновении ошибки прекращает выполнение графа и отменяет оставшиеся активные задачи.
+
+Для синхронизации используются POSIX-семафоры.
+
+## Непрерывная интеграция
+
+В репозитории настроен GitHub Actions.
+
+При отправке изменений в ветку `main` или создании Pull Request автоматически выполняются:
+
+1. Установка необходимых зависимостей.
+2. Конфигурация проекта с помощью CMake.
+3. Сборка программы.
+4. Запуск автоматических тестов.
+
+Результат выполнения можно посмотреть во вкладке **Actions** репозитория.
+
+## Автор
+
+Курсовой проект по дисциплине «Операционные системы».
+
+Вариант 2 — YAML + Semaphore.
 ./build/dag_scheduler examples/semaphore_limit.yaml
 ```
 
