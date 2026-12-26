@@ -193,12 +193,5 @@ bash tests/run_tests.sh
 
 Результат выполнения можно посмотреть во вкладке **Actions** репозитория.
 
-## Автор
 
-Курсовой проект по дисциплине «Операционные системы».
-
-Вариант 2 — YAML + Semaphore.
-./build/dag_scheduler examples/semaphore_limit.yaml
 ```
-
-This graph starts three independent jobs after a common preparation job. All three use a semaphore with capacity 1, so they execute one at a time even though the global parallelism limit is 3.
